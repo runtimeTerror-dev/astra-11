@@ -1,0 +1,8 @@
+as built V 5 s after arriving at Black Hole    r 2.80 held 1.00 1 -> announce:  | Engines off. The craft falls freely | engines off true ground on true fall -0.010
+as built V 5 s after arriving at Disk Plane    r 3.94 held 1.00 1 -> announce:  | Engines off. The craft falls freely | engines off true ground on true fall -0.005
+as built V 5 s after arriving at Einstein Ring r 5.78 held 1.00 1 -> tell: The engines rest only near the hole | engines off false ground on false fall 0.000
+as built V 5 s after arriving at Low Orbit     r 3.23 held 1.00 1 -> tell: The engines rest only near the hole | engines off false ground on false fall 0.000
+cured    V 5 s after arriving at Black Hole    r 2.80 held 1.00 1 -> announce:  | Engines off. The craft falls freely | engines off true ground on true fall -0.010
+cured    V 5 s after arriving at Disk Plane    r 3.94 held 1.00 1 -> announce:  | Engines off. The craft falls freely | engines off true ground on true fall -0.005
+cured    V 5 s after arriving at Einstein Ring r 5.78 held 1.00 1 -> tell: The engines rest only near the hole | engines off false ground on false fall 0.000
+cured    V 5 s after arriving at Low Orbit     r 3.23 held 1.00 1 -> tell: The engines rest only near the hole | engines off false ground on false fall 0.000

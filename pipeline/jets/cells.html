@@ -1,0 +1,107 @@
+<!doctype html><meta charset="utf-8"><title>Standing shocks</title><canvas id="c" width="64" height="64"></canvas>
+<script type="module">
+// The standing shocks of an exhaust, computed once: a hot supersonic jet into still air, round about its axis, for one ratio of
+// the pressure in the mouth to the pressure outside after the other. Finite volumes, second order in space and time (MUSCL and
+// Hancock, HLLC), the mixing of its edge by a mixing length that grows with the way. Lengths in radii of the mouth, pressure and
+// density in those of the outside air. cells.mjs drives it and pack.mjs makes the picture the streams read.
+const gl=document.getElementById('c').getContext('webgl2');gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_float_blend');
+const G=1.36,NX=1040,NR=92;
+const head=`#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+const float G=${G},NX=${NX}.,NR=${NR}.;
+uniform vec4 mesh; // length, how much finer at the mouth, width, how much finer at the axis
+uniform vec4 gas;  // pressure in the mouth, temperature, Mach number, half opening
+uniform vec4 how;  // seconds of a step, mixing that grows with the way, speed of the outside air, mixing that is everywhere the same
+float wall(float r,float w){return 1./(1.+exp((r-1.)/w));}
+float fx(float i){return mesh.x*sinh(mesh.y*i/NX)/sinh(mesh.y);}
+float fr(float j){return mesh.z*sinh(mesh.w*j/NR)/sinh(mesh.w);}
+float xc(int i){return .5*(fx(float(i))+fx(float(i+1)));}
+float rc(int j){return .5*(fr(float(j))+fr(float(j+1)));}
+void inlet(int j,out vec4 q,out float y){float r=rc(j),k=wall(r,.022),r0=gas.x/gas.y,u=gas.z*sqrt(G*gas.x/r0),T=1.+(gas.y-1.)*k,p=1.+(gas.x-1.)*k,U=how.z+(u-how.z)*k*(1.-.10*pow(min(1.,r),12.));q=vec4(p/T,U,U*tan(gas.w)*min(1.,r)*k,p);y=k;}
+`,vs=`#version 300 es
+void main(){vec2 c=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(c*2.-1.,0.,1.);}`;
+const begin=head+`
+layout(location=0) out vec4 a;layout(location=1) out vec4 b;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec4 q;float y;inlet(c.y,q,y);float k=y*exp(-xc(c.x)/(.7*mesh.x)),T=1.+(gas.y-1.)*k;a=vec4(1./T,how.z+(q.y*.85-how.z)*k,0.,1.);b=vec4(k,0.,0.,0.);}`;
+const first=head+`
+uniform sampler2D q0,q1;
+layout(location=0) out vec4 v;layout(location=1) out vec4 w;layout(location=2) out vec4 dx;layout(location=3) out vec4 dr;
+vec4 lim(vec4 a,vec4 b){vec4 m=a*b;return mix(vec4(0.),2.*m/(a+b+sign(a)*1.e-20+1.e-30),step(1.e-30,m));}
+void at(ivec2 c,out vec4 q,out float y){
+ if(c.x<0){inlet(c.y,q,y);return;}
+ c.x=min(c.x,int(NX)-1);bool under=c.y<0;if(under)c.y=-1-c.y;c.y=min(c.y,int(NR)-1);q=texelFetch(q0,c,0);y=texelFetch(q1,c,0).x;if(under)q.z=-q.z;
+}
+void main(){
+ ivec2 c=ivec2(gl_FragCoord.xy);vec4 q,W,E,S,N;float y,yw,ye,ys,yn;at(c,q,y);at(c-ivec2(1,0),W,yw);at(c+ivec2(1,0),E,ye);at(c-ivec2(0,1),S,ys);at(c+ivec2(0,1),N,yn);
+ dx=lim(q-W,E-q);dr=lim(q-S,N-q);vec2 dy=vec2(lim(vec4(y-yw),vec4(ye-y)).x,lim(vec4(y-ys),vec4(yn-y)).x);
+ float hx=fx(float(c.x+1))-fx(float(c.x)),hr=fr(float(c.y+1))-fr(float(c.y)),r=rc(c.y),t=.5*how.x;vec4 X=dx/hx,R=dr/hr;float div=X.y+R.z+q.z/r;
+ v=vec4(max(.004,q.x-t*(q.y*X.x+q.z*R.x+q.x*div)),q.y-t*(q.y*X.y+q.z*R.y+X.w/q.x),q.z-t*(q.y*X.z+q.z*R.z+R.w/q.x),max(.002,q.w-t*(q.y*X.w+q.z*R.w+G*q.w*div)));
+ w=vec4(y-t*(q.y*dy.x/hx+q.z*dy.y/hr),dy,0.);
+}`;
+const second=head+`
+uniform sampler2D q0,q1,v0,w0,dx0,dr0;
+layout(location=0) out vec4 a;layout(location=1) out vec4 b;
+// a: density, speed through the face, across it, pressure. Gives mass, momentum through, momentum across, energy; and what is carried along.
+vec4 hllc(vec4 L,float yl,vec4 R,float yr,out float fy){
+ float cl=sqrt(G*L.w/L.x),cr=sqrt(G*R.w/R.x),sl=min(L.y-cl,R.y-cr),sr=max(L.y+cl,R.y+cr),El=L.w/(G-1.)+.5*L.x*dot(L.yz,L.yz),Er=R.w/(G-1.)+.5*R.x*dot(R.yz,R.yz);
+ vec4 fl=vec4(L.x*L.y,L.x*L.y*L.y+L.w,L.x*L.y*L.z,(El+L.w)*L.y),fr_=vec4(R.x*R.y,R.x*R.y*R.y+R.w,R.x*R.y*R.z,(Er+R.w)*R.y);
+ if(sl>=0.){fy=fl.x*yl;return fl;}if(sr<=0.){fy=fr_.x*yr;return fr_;}
+ float sm=(R.w-L.w+L.x*L.y*(sl-L.y)-R.x*R.y*(sr-R.y))/(L.x*(sl-L.y)-R.x*(sr-R.y));
+ if(sm>=0.){float k=L.x*(sl-L.y)/(sl-sm);vec4 u=vec4(L.x,L.x*L.y,L.x*L.z,El),s=k*vec4(1.,sm,L.z,El/L.x+(sm-L.y)*(sm+L.w/(L.x*(sl-L.y)))),f=fl+sl*(s-u);fy=f.x*yl;return f;}
+ float k=R.x*(sr-R.y)/(sr-sm);vec4 u=vec4(R.x,R.x*R.y,R.x*R.z,Er),s=k*vec4(1.,sm,R.z,Er/R.x+(sm-R.y)*(sm+R.w/(R.x*(sr-R.y)))),f=fr_+sr*(s-u);fy=f.x*yr;return f;
+}
+vec4 good(vec4 q){return vec4(max(.004,q.x),q.yz,max(.002,q.w));}
+// Through the face between c-e and c, for faces along the stream and across it.
+vec4 alongFace(int i,int j,out float fy){
+ vec4 L,R;float yl,yr;ivec2 l=ivec2(i-1,j),r=ivec2(i,j);
+ if(i>0){L=good(texelFetch(v0,l,0)+.5*texelFetch(dx0,l,0));vec4 w=texelFetch(w0,l,0);yl=w.x+.5*w.y;}else inlet(j,L,yl);
+ if(i<int(NX)){R=good(texelFetch(v0,r,0)-.5*texelFetch(dx0,r,0));vec4 w=texelFetch(w0,r,0);yr=w.x-.5*w.y;}else{R=L;yr=yl;}
+ return hllc(L,yl,R,yr,fy);
+}
+vec4 acrossFace(int i,int j,out float fy){
+ if(j==0){fy=0.;return vec4(0.);}
+ ivec2 l=ivec2(i,j-1),r=ivec2(i,j);vec4 L=good(texelFetch(v0,l,0)+.5*texelFetch(dr0,l,0)),w=texelFetch(w0,l,0),R;float yl=w.x+.5*w.z,yr;
+ if(j<int(NR)){R=good(texelFetch(v0,r,0)-.5*texelFetch(dr0,r,0));w=texelFetch(w0,r,0);yr=w.x-.5*w.z;}else{R=vec4(L.xyz,1.);yr=0.;}
+ vec4 f=hllc(L.xzyw,yl,R.xzyw,yr,fy);
+ if(j<int(NR)){
+  // The mixing of the edge.
+  vec4 A=texelFetch(q0,l,0),B=texelFetch(q0,r,0);float h=rc(j)-rc(j-1),du=(B.y-A.y)/h,x=xc(i),s=how.y*(x+.25)/(1.+.02*x),nu=min(s*s*abs(du)+how.w,.2*h*h/how.x),t=.5*(A.x+B.x)*nu;
+  f.z-=t*du;f.y-=t*(B.z-A.z)/h;f.w-=t*(.5*(A.y+B.y)*du+1.3*G/(G-1.)*(B.w/B.x-A.w/A.x)/h);fy-=1.3*t*(texelFetch(q1,r,0).x-texelFetch(q1,l,0).x)/h;
+ }
+ return f.xzyw;
+}
+void main(){
+ ivec2 c=ivec2(gl_FragCoord.xy);vec4 q=texelFetch(q0,c,0);float y=texelFetch(q1,c,0).x,t=how.x,hx=fx(float(c.x+1))-fx(float(c.x)),r0=fr(float(c.y)),r1=fr(float(c.y+1)),hr=r1-r0,r=.5*(r0+r1);
+ vec4 U=vec4(q.x,q.x*q.yz,q.w/(G-1.)+.5*q.x*dot(q.yz,q.yz));float Y=q.x*y,y0,y1,y2,y3;
+ vec4 f0=alongFace(c.x,c.y,y0),f1=alongFace(c.x+1,c.y,y1),g0=acrossFace(c.x,c.y,y2),g1=acrossFace(c.x,c.y+1,y3);
+ U-=t*((f1-f0)/hx+(r1*g1-r0*g0)/(r*hr));Y-=t*((y1-y0)/hx+(r1*y3-r0*y2)/(r*hr));U.z+=t*q.w/r;
+ float d=max(.004,U.x);vec2 v=U.yz/d;float p=max(.002,(G-1.)*(U.w-.5*d*dot(v,v)));
+ a=vec4(d,v,p);b=vec4(clamp(Y/d,0.,1.),0.,0.,0.);
+}`;
+const keep=head+`
+uniform sampler2D q0,q1;layout(location=0) out vec4 a;layout(location=1) out vec4 b;
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);a=texelFetch(q0,c,0);b=vec4(texelFetch(q1,c,0).x,a.w/a.x,0.,1.);}`;
+const program=f=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));p.u=k=>(p.l??={})[k]??=gl.getUniformLocation(p,k);return p};
+const tex=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,NX,NR);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);return t},into=(...t)=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);t.forEach((x,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,x,0));gl.drawBuffers(t.map((_,i)=>gl.COLOR_ATTACHMENT0+i));f.t=t;return f};
+let P,A,B,H,M;try{P={begin:program(begin),first:program(first),second:program(second),keep:program(keep)};A=into(tex(),tex());B=into(tex(),tex());H=into(tex(),tex(),tex(),tex());M=into(tex(),tex());window.ready=true}catch(e){window.ready=String(e)}
+let V;const draw=(p,f,maps)=>{gl.useProgram(p);let i=0;for(const k in maps){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,maps[k]);gl.uniform1i(p.u(k),i++)}for(const k in V)gl.uniform4fv(p.u(k),V[k]);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,NX,NR);gl.drawArrays(gl.TRIANGLES,0,3)};
+const text=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const read=(f,i)=>{const o=new Float32Array(4*NX*NR);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.readBuffer(gl.COLOR_ATTACHMENT0+i);gl.readPixels(0,0,NX,NR,gl.RGBA,gl.FLOAT,o);return o};
+window.solve=async({PR,M:Ma=1.55,HOT=5.2,WIDE=5,MIX=.009,NU=.0002,BY=.12,cells=11.5,passes=1.9,fine=[.04,.036],budget=11})=>{
+ const total=PR*Math.pow(1+(G-1)/2*Ma*Ma,G/(G-1)),Mj=Math.sqrt(2/(G-1)*(Math.pow(total,(G-1)/G)-1)),area=m=>Math.pow((1+(G-1)/2*m*m)*2/(G+1),(G+1)/(2*(G-1)))/m,Rj=Math.sqrt(area(Mj)/area(Ma)),Lc=1.10*2*Rj*Math.sqrt(Mj*Mj-1),X=cells*Lc,W=Math.max(3.4,3*Rj+.5);
+ // How much finer at the mouth, so that the first cell has the wished size.
+ const bend=(L,n,h)=>{let a=.02,b=9;for(let i=0;i<50;i++){const m=(a+b)/2;if(L*Math.sinh(m/n)/Math.sinh(m)>h)a=m;else b=m}return a},kx=bend(X,NX,fine[0]),kr=bend(W,NR,fine[1]);
+ const uj=Ma*Math.sqrt(G*HOT),top=Math.sqrt(2*G/(G-1)*HOT*(1+(G-1)/2*Ma*Ma)),dx=X*Math.sinh(kx/NX)/Math.sinh(kx),dr=W*Math.sinh(kr/NR)/Math.sinh(kr),dt=.40/(Math.min(top,uj*1.9)/dx*1.02+Math.sqrt(G*HOT)*.75/dr+.5/dr),end=passes*X/(.72*uj),n=Math.ceil(end/dt);
+ V={mesh:[X,kx,W,kr],gas:[PR,HOT,Ma,WIDE*Math.PI/180],how:[dt,MIX,BY,NU*uj]};
+ gl.disable(gl.BLEND);draw(P.begin,A,{});gl.bindFramebuffer(gl.FRAMEBUFFER,M);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ const t0=performance.now();let k=0,a=A,b=B,kept=0;
+ while(k<n&&performance.now()-t0<budget*1000){
+  for(let i=0;i<120&&k<n;i++,k++){draw(P.first,H,{q0:a.t[0],q1:a.t[1]});draw(P.second,b,{q0:a.t[0],q1:a.t[1],v0:H.t[0],w0:H.t[1],dx0:H.t[2],dr0:H.t[3]});[a,b]=[b,a];
+   if(k>.6*n&&k%12===0){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);draw(P.keep,M,{q0:a.t[0],q1:a.t[1]});gl.disable(gl.BLEND);kept++}}
+  const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();while(gl.clientWaitSync(s,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(r=>setTimeout(r,1));gl.deleteSync(s);
+ }
+ if(!kept){draw(P.keep,M,{q0:a.t[0],q1:a.t[1]});kept=1}
+ const m0=read(M,0),m1=read(M,1),out=new Float32Array(6*NX*NR);let bad=0;for(let i=0;i<NX*NR;i++){for(let c=0;c<4;c++)out[6*i+c]=m0[4*i+c]/kept;out[6*i+4]=m1[4*i]/kept;out[6*i+5]=m1[4*i+1]/kept;if(!isFinite(out[6*i+3]))bad++}
+ return {PR,Ma,HOT,G,Rj,Lc,Mj,X,W,kx,kr,nx:NX,nr:NR,steps:k,of:n,dt,ms:Math.round(performance.now()-t0),bad,gl:gl.getError(),mean:text(new Uint8Array(out.buffer))};
+};
+</script>

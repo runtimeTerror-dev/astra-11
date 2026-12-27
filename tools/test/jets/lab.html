@@ -1,0 +1,76 @@
+<!doctype html><meta charset="utf-8"><title>Streams on plates</title><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+// The real programs of the streams over recorded pictures of the flight, with the page's own film: seconds instead of minutes.
+import {jetJobs} from '/src/craft/jets.glsl.js';
+import {newFlow} from '/src/craft/flow.js';
+import {blowJobs,BLOWS} from '/src/craft/blows.glsl.js';
+import {gasFrom,noStream,streamAt,streams} from '/src/craft/streams.js';
+import {filled,layStreams} from '/src/craft/laid.js';
+import {flatHead} from '/src/render/shared.glsl.js';
+const cv=document.getElementById('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+try{
+ gl.getExtension('EXT_color_buffer_float');gl.getExtension('OES_texture_float_linear');const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+ const spots=new WeakMap(),at=(p,k)=>{let l=spots.get(p);if(!l)spots.set(p,l={});return k in l?l[k]:l[k]=gl.getUniformLocation(p,k)};
+ function give(p,maps,vars){gl.useProgram(p);let i=0;
+  for(const k in maps){if(!maps[k]||!at(p,k))continue;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(maps[k].dim||gl.TEXTURE_2D,maps[k].tex);gl.uniform1i(at(p,k),i++)}
+  for(const k in vars){const v=vars[k],l=at(p,k);if(!l)continue;const n=v.length;if(n===16)gl.uniformMatrix4fv(l,false,v);else if(n===9)gl.uniformMatrix3fv(l,false,v);else if(n===1)gl.uniform1f(l,v[0]);else if(n===2)gl.uniform2f(l,v[0],v[1]);else if(n===3)gl.uniform3f(l,v[0],v[1],v[2]);else gl.uniform4fv(l,v)}}
+ const build=(k,j)=>{const p=gl.createProgram(),t=performance.now();for(const [e,x] of [[gl.VERTEX_SHADER,j.vertex],[gl.FRAGMENT_SHADER,j.fragment]]){const o=gl.createShader(e);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(k+': '+gl.getShaderInfoLog(o));gl.attachShader(p,o)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(k+': '+gl.getProgramInfoLog(p));console.log(k,'built in',Math.round(performance.now()-t),'ms');return p};
+ // Tries other text in the programs: list of [old, new].
+ window.remake=swaps=>{for(const [k,j] of Object.entries(jetJobs())){let hit=false;const o={vertex:j.vertex,fragment:j.fragment};for(const [a,b] of swaps)for(const e in o)if(o[e].includes(a)){o[e]=o[e].replaceAll(a,b);hit=true}if(hit||changed.has(k)){gl.deleteProgram(P[k]);P[k]=build(k,o);hit?changed.add(k):changed.delete(k)}}if(P.jetFlow)flow.renew()};const changed=new Set;
+ const get=async(u,k='arrayBuffer')=>{const r=await fetch(u);if(!r.ok)throw Error('no '+u);return r[k]()};
+ const P=Object.fromEntries(Object.entries(jetJobs()).map(([k,j])=>[k,build(k,j)])),page=await get('plates/page.json','json'),film=l=>({vertex:l.find(x=>x[0]==='vertex')[1],fragment:l.find(x=>x[0]==='fragment')[1]});
+ P.blur=build('blur',film(page.blur));P.final=build('final',film(page.final));
+ P.zed=build('zed',{vertex:flatHead,fragment:'#version 300 es\nprecision highp float;uniform highp sampler2D z;void main(){gl_FragDepth=texelFetch(z,ivec2(gl_FragCoord.xy),0).r;}'});
+ P.copy=build('copy',{vertex:flatHead,fragment:'#version 300 es\nprecision highp float;in vec2 uv;out vec4 f;uniform highp sampler2D src;void main(){f=vec4(texture(src,uv).rgb,1.);}'});
+ // Hot air: the plate seen through it, but not the craft, which stands nearer than eighteen metres.
+ P.swim=build('swim',{vertex:flatHead,fragment:'#version 300 es\nprecision highp float;in vec2 uv;out vec4 f;uniform highp sampler2D src,bend,z;uniform vec2 how;void main(){vec2 p=uv+texture(bend,uv).xy*vec2(how.x,1.);float d=.12*exp2(texture(z,p).r*log2(8.e6/.12)),e=.12*exp2(texture(z,uv).r*log2(8.e6/.12));if(d<how.y||e<how.y)p=uv;f=vec4(texture(src,p).rgb,1.);if(how.y<0.)f=vec4(.2+40.*texture(bend,uv).xyx,1.);}'});
+ const picture=await createImageBitmap(new Blob([await get('/assets/jets/cells.webp')],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+ const flow=newFlow(gl,P,give,picture);
+ const tex=(w,h,inner,format,type,data,f=gl.LINEAR)=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,inner,w,h,0,format,type,data);for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,f);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return {tex:t,w,h}};
+ const target=(w,h)=>{const t=tex(w,h,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,null);t.f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.tex,0);return t};
+ const curls={tex:gl.createTexture(),dim:gl.TEXTURE_3D};{const n=page.n,b=new Uint8Array(await get('plates/curl.bin'));gl.bindTexture(gl.TEXTURE_3D,curls.tex);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,n,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_3D);gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,k,gl.REPEAT)}
+ const none=tex(1,1,gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT,new Uint16Array(4),gl.NEAREST),plates={};
+ async function plate(name){
+  if(plates[name])return plates[name];const o=await get('plates/'+name+'.json','json'),b=await get('plates/'+name+'.bin'),n=o.w*o.h*6,m=o.iw*o.ih*4;
+  o.light=tex(o.w,o.h,gl.RGB16F,gl.RGB,gl.HALF_FLOAT,new Uint16Array(b.slice(0,n)));o.depth=tex(o.iw,o.ih,gl.R32F,gl.RED,gl.FLOAT,new Float32Array(b.slice(n,n+m)),gl.NEAREST);return plates[name]=o;
+ }
+ let list=null,full=null;const bends={};
+ // E: what the engines do, one number or four: push burn idle open hot sick fire age stands; t: seconds; back; air; bow; size: 2 draws at twice the width; move: metres the streams are moved, right, up, nose.
+ window.show=async(name,E={},how={})=>{
+  const o=await plate(name),k=how.size||1,w=o.w*k,h=o.h*k;if(full?.w!==w||full?.h!==h){if(list)for(const t of list){gl.deleteTexture(t.tex);gl.deleteFramebuffer(t.f)}list=[target(w,h)];for(let i=1;i<9;i++)list.push(target(Math.max(2,w>>i),Math.max(2,h>>i)));full=list[0];cv.width=w;cv.height=h}
+  const one=(x,i,d)=>x===undefined?d:x.length?x[i]:x,[X,Y,Z]=o.axes,t=how.t??3.7,air=how.air??o.rho,wide=how.wide??o.mouths.wide,bow=how.bow||[0,0,0],lens=how.eye?null:0;
+  streams.run.forEach((r,i)=>{r[0]=(t*(26+70*one(E.push,i,1)+70*one(E.burn,i,0))+13*i)%4096;r[1]=(t*(18+52*one(E.push,i,1)+58*one(E.burn,i,0))+7*i)%4096});
+  for(let j=4;j<12;j++)noStream(j);for(let i=0;i<4;i++){streams.front[i]=one(E.front,i,99);streams.end[i]=one(E.end,i,-9);streams.kick[i]=one(E.kick,i,0);const H=streams.white;H.front[i]=one(E.wfront,i,199);H.end[i]=one(E.wend,i,1e3);H.kick[i]=one(E.wkick,i,0);H.age[i]=one(E.wage,i,9);H.ring[i]=one(E.ring,i,9)}
+  for(let i=0;i<4;i++){
+   const burn=one(E.burn,i,0),push=one(E.push,i,1),g=gasFrom(i,{push,burn,idle:one(E.idle,i,1),open:one(E.open,i,burn>.5?.95:.62-.5*push),wide,hot:one(E.hot,i,one(E.over,i,0)>.5?2280:burn>.5?1850:push>.5?1250:900),sick:one(E.sick,i,0),fire:one(E.fire,i,0),over:one(E.over,i,0),wind:one(E.wind,i,0),left:one(E.left,i,1),age:one(E.age,i,9),stands:one(E.stands,i,(1-.55*Math.min(1,push*1.6))*(1-Math.min(1,2*burn))),bright:how.bright,disk:how.disk},air,0,t);
+   const m=o.mouths.at[i].map((x,k)=>x+(how.move?.[k]||0)),p=[0,1,2].map(k=>o.p[k]+X[k]*m[0]+Y[k]*m[1]+Z[k]*m[2]-o.eye[k]);streamAt(i,i,g,p,Z.map(z=>-z),Y,bow,wide,false,how.off?.includes(i)?0:1);
+  }
+  flow.bake(streams.gas);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,full.f);gl.viewport(0,0,w,h);for(const c of [gl.BLEND,gl.DEPTH_TEST,gl.CULL_FACE])gl.disable(c);const S=o.shared;
+  if(how.haze===0||!P.jetHaze){give(P.copy,{src:o.light},{});gl.drawArrays(gl.TRIANGLES,0,3)}else{
+   const b=bends[w]??=target(o.iw>>1,o.ih>>1);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.enable(gl.CULL_FACE);gl.frontFace(gl.CCW);gl.cullFace(gl.FRONT);
+   give(P.jetHaze,{curls,flow:flow.flow,depth:o.depth,where:none,seaMap:none},{...S,gas:streams.gas,jet:streams.jet,jetAir:[1,1,1,1.1],shake:[0,0,1/b.w,1/b.h]});gl.drawArraysInstanced(gl.TRIANGLES,0,192,4);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,full.f);gl.viewport(0,0,w,h);give(P.swim,{src:o.light,bend:b,z:o.depth},{how:[h/w,how.near??18]});gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  const lens1=[S.lens[0]/k,S.lens[1]/k,S.lens[2]/k,S.lens[3]],q=how.time&&timer?gl.createQuery():null,vars={...S,lens:lens1,gas:streams.gas,jet:streams.jet,jetAir:[o.gain,0,how.fine??1,0],shake:[o.jitter[0],o.jitter[1],1/w,1/h]};
+  const laps=q?how.time:1;if(q)gl.beginQuery(timer.TIME_ELAPSED_EXT,q);
+  // half: the gas is drawn half as large and laid over the picture, as in the page when the streams fill it.
+  if(!how.bare)for(let i=0;i<laps;i++)layStreams(gl,P,give,{curls,flow:flow.flow,depth:o.depth,where:none,soft:none,seaMap:none},vars,4,full,how.half?list[1]:null);if(q)gl.endQuery(timer.TIME_ELAPSED_EXT);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.frontFace(gl.CCW);gl.cullFace(gl.BACK);
+  let ms=null;if(q){for(let i=0;i<400&&!gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE);i++)await new Promise(r=>setTimeout(r,5));ms=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6/laps}
+  const inputs={src:full};for(let i=1;i<9;i++){const a=list[i-1],b=list[i];gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);give(P.blur,{src:a},{delta:[.87/a.w,.87/a.h]});gl.drawArrays(gl.TRIANGLES,0,3);inputs['b'+(i-1)]=b}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);give(P.final,inputs,{sensor:[page.sensor],params:page.params});gl.drawArrays(gl.TRIANGLES,0,3);gl.finish();
+  const e=gl.getError();return JSON.stringify({ms,gl:e,filled:Math.round(filled(streams.jet,4,S.aim.slice(6,9),lens1)/1e3),L:streams.length.slice(0,4).map(x=>+x.toFixed(1))});
+ };
+ // What a blow of pressed air writes for the lens: b: middle from the eye, radius of its front, force, thickness, fade, damp.
+ window.pressed=async(name,b)=>{
+  const o=await plate(name),w=o.iw>>1,h=o.ih>>1,t=target(w,h),at4=new Float32Array(4*BLOWS),how4=new Float32Array(4*BLOWS);P.jetBlow??=build('jetBlow',blowJobs().jetBlow);
+  at4.set(b.slice(0,4));how4.set(b.slice(4,8));gl.bindFramebuffer(gl.FRAMEBUFFER,t.f);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);give(P.jetBlow,{depth:o.depth,seaMap:none},{...o.shared,blowAt:at4,blowHow:how4,shake:[0,0,1/w,1/h]});gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,1);
+  const a=new Float32Array(4*w*h);gl.readPixels(0,0,w,h,gl.RGBA,gl.FLOAT,a);let nan=0,most=0,where=0;for(let i=0;i<a.length;i++){if(a[i]!==a[i])nan++;else if(i%4<2&&Math.abs(a[i])>most){most=Math.abs(a[i]);where=i}}
+  return JSON.stringify({w,h,nan,most,where:[(where>>2)%w,Math.floor((where>>2)/w)],gl:gl.getError()});
+ };
+ // The picture of the flow itself, to see what is baked: band b.
+ window.gauge=()=>{const f=gl.createFramebuffer(),out=[];gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,flow.flow.tex,0,0);const a=new Float32Array(4*768*320);gl.readPixels(0,0,768,320,gl.RGBA,gl.FLOAT,a);gl.deleteFramebuffer(f);for(const x of [2,40,80,120,160,240,320,480,640])out.push([x,[...a.slice(4*x,4*x+4)].map(v=>+v.toFixed(4)),[...a.slice(4*(768*32+x),4*(768*32+x)+4)].map(v=>+v.toFixed(4))]);return JSON.stringify(out)};
+ window.ready=true;
+}catch(e){window.ready=String(e.stack||e).slice(0,1500);console.log(window.ready)}
+</script>

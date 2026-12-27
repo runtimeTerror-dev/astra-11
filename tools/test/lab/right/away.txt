@@ -1,0 +1,5 @@
+from the hole to abyssAt({r:9,h:.16,phi:1.2}): errors none
+from the hole to abyssAt({r:14,h:.05,phi:4}): errors none
+from the hole to restart(null,0,places[0]): errors none
+from the hole to restart(null,0,places[2]): errors none
+three pictures with an error: 60 of 60 pictures drawn, clock on by 1.0 s, errors on purpose < P.ev < drawHud < tick < P.frame; on purpose < P.ev < drawHud < tick < P.frame; on purpose < P.ev < drawHud < tick < P.frame

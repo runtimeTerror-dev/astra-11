@@ -1,0 +1,7 @@
+{"r":1.5,"h":-0.3,"phi":0.2,"at":1.518,"speed":"247 km/s","how":"glide","sec":4.2,"eyeLeast":1.518,"secInside":0,"badSec":0,"firstBad":0}
+{"r":1.5,"h":-0.3,"phi":0.99,"at":1.547,"speed":"240 km/s","how":"glide","sec":4.2,"eyeLeast":1.546,"secInside":0,"badSec":0,"firstBad":0}
+{"r":1.5,"h":-0.3,"phi":1.77,"at":1.549,"speed":"241 km/s","how":"glide","sec":4.2,"eyeLeast":1.549,"secInside":0,"badSec":0,"firstBad":0}
+{"r":1.5,"h":-0.3,"phi":2.56,"at":1.525,"speed":"246 km/s","how":"glide","sec":4.2,"eyeLeast":1.525,"secInside":0,"badSec":0,"firstBad":0}
+{"r":1.5,"h":0.05,"phi":0.2,"at":1.515,"speed":"247 km/s","how":"glide","sec":4.2,"eyeLeast":1.515,"secInside":0,"badSec":0,"firstBad":0}
+{"r":1.5,"h":0.05,"phi":0.99,"at":1.546,"speed":"240 km/s","how":"glide","sec":4.2,"eyeLeast":1.546,"secInside":0,"badSec":0,"firstBad":0}
+#### fall: 144 tries, 36 glides, lens inside the horizon in 0, numbers that are none in 0; by start radius 0.4: 0 of 0, 0.5: 0 of 0, 0.7: 0 of 0, 1: 0 of 0, 1.5: 0 of 12, 2.2: 0 of 24

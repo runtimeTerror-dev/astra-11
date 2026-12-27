@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASTRA XX • Black Hole</title>
+<meta name="description" content="A Kerr black hole traced in real time, and a planet beside it to fly over. WebGL 2 in the browser, without an engine.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ASTRA XX - Real-Time WebGL 2 Kerr Black Hole">
+<meta property="og:description" content="A Kerr black hole traced in real time, and a planet beside it to fly over. WebGL 2 in the browser, without an engine.">
+<meta property="og:url" content="%HOME%">
+<meta property="og:image" content="%HOME%preview.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ASTRA XX - Real-Time WebGL 2 Kerr Black Hole">
+<meta name="twitter:description" content="A Kerr black hole traced in real time, and a planet beside it to fly over. WebGL 2 in the browser, without an engine.">
+<meta name="twitter:image" content="%HOME%preview.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -5 48 48'%3E%3Crect x='-2' y='-5' width='48' height='48' rx='11' fill='%23060505'/%3E%3Cg fill='none' stroke='%23ffc38a' stroke-width='3'%3E%3Ccircle cx='22' cy='19' r='12.5'/%3E%3Cellipse cx='22' cy='19' rx='20' ry='4.6' transform='rotate(-28 22 19)'/%3E%3C/g%3E%3Ccircle cx='35' cy='9' r='4' fill='%23fff5df'/%3E%3C/svg%3E">
+<!--STYLE--></head><body>
+<canvas id="sky" aria-label="Black hole and accretion disk. Drag to orbit the camera."></canvas>
+<div id="ui">
+<div class="brand"><svg viewBox="0 0 44 38" aria-hidden="true"><circle cx="22" cy="19" r="13.8"/><ellipse cx="22" cy="19" rx="22" ry="4.1" transform="rotate(-28 22 19)"/><circle cx="35" cy="9" r="2.5" fill="currentColor" stroke="none"/></svg>ASTRA <span class="edition">XX</span><button id="swap" title="Switch between Kerr and Schwarzschild (K)" aria-pressed="true"></button></div>
+<div class="top"><span id="fps">— FPS</span><div class="glass">
+<button id="sound" title="Enable ambient sound (M)" aria-pressed="false"></button><button id="snap" title="Save a high-resolution PNG (P)"></button><button id="screen" title="Full screen (F)"></button><button id="hide" title="Hide controls (H)"></button>
+</div></div>
+<div class="glass view"><button id="camera" title="Camera views (1–9, G, L, B, N)" aria-expanded="false" aria-controls="views"></button></div>
+<div class="glass dock">
+<button id="play" title="Pause (Space)"></button><span class="divider"></span>
+<button id="tour" title="Cinematic tour (T)" aria-pressed="false"></button>
+<button id="burst" title="Trigger a plasma flare (E)"></button>
+<button id="auto" title="Auto orbit (O)" aria-pressed="false"></button>
+<button id="reset" title="Reset camera (R)"></button>
+<button id="options" title="Visual settings" aria-expanded="false" aria-controls="settings"></button>
+<button id="help" title="Controls (?)" aria-expanded="false" aria-controls="info"></button>
+</div>
+<button id="fly" class="glass" title="Fly from here, across the planet and around the hole (Enter)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.1 9.2 7.4 5.2-6.4-.6L12 20l-3.1-3.2-6.4.6 7.4-5.2Z"/></svg>Enter Flight Mode <span class="sign" data-sign="key:Enter pad:0"></span></button>
+<div class="reading"><div><small>TILT</small><span id="angle"></span></div><div><small>ZOOM</small><span id="zoom"></span></div></div>
+<div id="hint">Drag to orbit &nbsp; · &nbsp; <b>B</b> Space &nbsp; · &nbsp; <b>N</b> Nox</div>
+<div id="views" class="panel" hidden></div>
+<div id="settings" class="panel" hidden>
+<h2>Visual settings</h2>
+<label>Color palette <select id="tone"><option value="0">Amber</option><option value="1">Silver</option><option value="2">Ice blue</option><option value="3">Ember</option><option value="4">Twilight</option></select></label>
+<label for="fibre" title="Adjust contrast between hot filaments and shadows in the gas.">Filament contrast <output id="v_fibre" for="fibre"></output><input type="range" min="0" max="1" step=".01" value="1" id="fibre"></label>
+<div id="visuals">
+<label for="depth">Plasma depth <output id="v_depth" for="depth"></output><input type="range" min="0" max="1.6" step="0.01" id="depth"></label>
+<label for="deep">Galaxies and dust <output id="v_deep" for="deep"></output><input type="range" min="0" max="1.6" step="0.01" id="deep"></label>
+<button id="compareVisuals"><span id="effectText">Disable both effects</span><kbd>V</kbd></button>
+</div>
+<div id="holeOptions">
+<label>Black hole model <select id="model"><option value="1">Kerr</option><option value="0">Schwarzschild</option></select></label>
+<label for="chi">Spin <output id="v_chi" for="chi"></output><input type="range" min="-0.998" max="0.998" step="0.001" id="chi" aria-describedby="direction"></label>
+<div id="prespin"><button data-value="-.998">Retrograde</button><button data-value="0">Zero</button><button data-value=".998">Prograde</button></div>
+<div id="direction"></div>
+<div class="holes"><span>Horizon <output id="outerH"></output></span><span>ISCO <output id="innerR"></output></span></div>
+</div>
+<label for="rate">Time scale <output id="v_rate"></output><input type="range" id="rate" min=".01" max="4" step=".01"></label>
+<label for="light">Exposure <output id="v_light"></output><input type="range" id="light" min=".15" max="2.4" step=".05"></label>
+<label for="sensor" title="Fine detail in highlights, shadow contrast and optical scattering">Cinematic lighting <output id="v_sensor" for="sensor"></output><input type="range" id="sensor" min="0" max="1" step=".01"></label>
+<label for="glow">Bloom <output id="v_glow"></output><input type="range" id="glow" min="0" max="1.5" step=".05"></label>
+<label for="shutter">Motion blur <output id="v_shutter"></output><input type="range" id="shutter" min="0" max="1" step=".01"></label>
+<label for="roll">Camera roll <output id="v_roll"></output><input type="range" id="roll" min="-180" max="180" step=".5"></label>
+<label>Inflow and flares <input type="checkbox" checked id="activity"></label>
+<label>Light travel delay <input type="checkbox" checked id="delay"></label>
+<label>Resolution <select id="quality"><option value="0" selected>Auto</option><option value=".65">Performance</option><option value="1">Native</option><option value="1.4">High</option></select></label>
+<label>Frame rate <select id="cap"><option value="0">Display refresh rate</option><option value="90">90 FPS</option><option value="60">60 FPS</option><option value="30">30 FPS</option></select></label>
+<label id="alt">Horizon height <output id="v_horizon"></output><input type="range" id="horizon" min=".06" max=".6" step=".001"></label>
+<label id="vessel">Survey craft <input id="ship" type="checkbox" checked></label>
+<label>Distant planet <input id="moon" type="checkbox"></label>
+</div>
+<div id="info" class="panel" hidden>
+<h2>Controls</h2>
+<div class="row">Orbit camera <kbd>Left drag</kbd></div>
+<div class="row">Roll camera <kbd>Right drag</kbd></div>
+<div class="row">Pan <kbd>Shift + drag</kbd></div>
+<div class="row">Zoom <kbd>Mouse wheel</kbd></div>
+<div class="row">Pause or resume <kbd>Space</kbd></div>
+<div class="row">Nox Valley <kbd>N</kbd></div>
+<div class="row">Fly from this view <kbd>Enter</kbd></div>
+<div class="row">Black hole only <kbd>B</kbd></div>
+<div class="row">Planet transit <kbd>L</kbd></div>
+<div class="row">Align with Einstein ring <kbd>G</kbd></div>
+<div class="row">Toggle both effects <kbd>V</kbd></div>
+<div class="row">Kerr / Schwarzschild <kbd>K</kbd></div>
+<div class="row">Plasma flare <kbd>E</kbd></div>
+<div class="row">Cinematic tour <kbd>T</kbd></div>
+<div class="row">Ambient sound <kbd>M</kbd></div>
+<div class="row">Auto orbit <kbd>O</kbd></div>
+<div class="row">Camera views <kbd>1 – 9</kbd></div>
+<div class="row">Toggle controls <kbd>H</kbd></div>
+<div class="row">Save frame <kbd>P</kbd></div>
+<p>Press N for Nox Valley, B for the black hole alone or 1 for the volcanic coast. Try 7 for a polar view of the spirals and 6 to see the disk edge-on.</p>
+<p>Press L to watch the distant planet split into arcs behind the black hole. Pause with Space and fine-tune the view with the arrow keys. Drag to take control.</p>
+<p>Press G to align with a distant galaxy. Nudge the camera with the arrow keys to see the ring break into arcs. Press G again to realign after changing the spin.</p>
+<p>Adjust Filament contrast in Visual settings to sharpen or soften the gas. Pause with Space to compare palettes on the same frame.</p>
+<p>Press V to turn off plasma depth and the deep sky. Press it again to restore both settings.</p>
+<p>Drag during the tour to take control. Use two fingers to zoom, pan or roll. Double-tap to bring back hidden controls.</p>
+<p>Choose view 3 or 7, then press E to trigger a flare. With light travel delay enabled, light from the same event arrives at different times along different paths.</p>
+<p>Press K to compare both models from the same angle. Adjust spin in Visual settings. Positive values follow the disk’s rotation, negative values oppose it. Zero selects the Schwarzschild model.</p>
+<p>The innermost stable circular orbit (ISCO) and event horizon radii are given in units of GM/c². Light paths are computed numerically. Gas motion, storms and scattering are visual approximations. Deflection of nearby starlight is estimated from distance.</p>
+</div>
+<div id="timeline"></div></div><div id="flight" hidden>
+<canvas id="veil" aria-hidden="true"></canvas><canvas id="hud" aria-hidden="true"></canvas>
+<div id="brief"><div>Accelerate, brake <span class="sign" data-sign="go stop"></span></div><div>Steer <span class="sign" data-sign="left right"></span></div><div>Aim the nose <span class="sign" data-sign="mouse up"></span></div>
+<div>Take off, climb <span class="sign" data-sign="lift"></span></div><div>Boost <span class="sign" data-sign="boost"></span></div><div>Double Boost <span class="sign" data-sign="twice"></span></div><div>Drift, descend <span class="sign" data-sign="sink"></span></div>
+<div>Roll <span class="sign" data-sign="rollLeft rollRight"></span></div><div>Cockpit <span class="sign" data-sign="seat"></span></div><div>Fly to a place <span class="sign" data-sign="places"></span></div><div>Courses <span class="sign" data-sign="course"></span></div></div>
+<div id="ready" role="status"><span id="stageText">Preparing the craft</span><i><b id="stage"></b></i><p>Cancel <span class="sign" data-sign="key:Esc pad:1"></span></p><small></small></div>
+<div id="hold" role="dialog" aria-label="Flight paused" hidden><section>
+<header><div><h2>Flight paused</h2><p>Everything waits until you resume.</p></div>
+<nav id="tabs"><span class="sign" data-sign="key:Q pad:4"></span><div role="tablist"><button role="tab" id="t_go" aria-controls="p_go">Places</button><button role="tab" id="t_set" aria-controls="p_set">Settings</button><button role="tab" id="t_pad" aria-controls="p_pad">Controller</button><button role="tab" id="t_keys" aria-controls="p_keys">Keys and buttons</button></div><span class="sign" data-sign="key:E pad:5"></span></nav></header>
+<div id="mid"><main id="leaf">
+<div class="page" id="p_go" role="tabpanel" aria-labelledby="t_go"><div><h3>Fly to</h3><div id="places" class="list"></div></div>
+<div><h3 id="down">Down on Nox</h3><div id="sights" class="list"></div></div><div><h3 id="boards">Courses</h3><div id="courses" class="list"></div></div></div>
+<div class="page" id="p_set" role="tabpanel" aria-labelledby="t_set" hidden><div>
+<h3>Sound</h3>
+<label>Sound in flight <input type="checkbox" id="f_sound"></label>
+<label for="f_master">Master volume <output id="v_f_master"></output><input type="range" id="f_master" min="0" max="1" step=".01"></label>
+<label for="f_engine">Engines <output id="v_f_engine"></output><input type="range" id="f_engine" min="0" max="1" step=".01"></label>
+<label for="f_environment">Surroundings <output id="v_f_environment"></output><input type="range" id="f_environment" min="0" max="1" step=".01"></label>
+<label for="f_mechanical">Hull and cabin <output id="v_f_mechanical"></output><input type="range" id="f_mechanical" min="0" max="1" step=".01"></label>
+<label for="f_interface">Interface <output id="v_f_interface"></output><input type="range" id="f_interface" min="0" max="1" step=".01"></label>
+<label for="f_music">Music <output id="v_f_music"></output><input type="range" id="f_music" min="0" max="1" step=".01"></label></div>
+<div><h3>Graphics</h3>
+<label>Render scale <select id="f_scale"><option value="0">Automatic</option><option value="1">Full</option><option value=".84">84%</option><option value=".68">68%</option><option value=".52">52%</option></select></label>
+<label>Frame rate <select id="f_fps"><option value="0">Automatic</option><option value="60">Sharper picture</option><option value="30">Low</option><option value="1">Every refresh</option></select></label>
+<label>Detail <select id="f_detail"></select></label>
+<details id="parts"><summary>Detail of single parts</summary></details>
+<p id="v_now"></p></div>
+<div><h3>Handling and camera</h3>
+<label for="f_sens">Mouse sensitivity <output id="v_f_sens"></output><input type="range" id="f_sens" min=".3" max="2.5" step=".05"></label>
+<label for="f_dist">Camera distance <output id="v_f_dist"></output><input type="range" id="f_dist" min="8" max="30" step=".5"></label>
+<label for="f_height">Camera height <output id="v_f_height"></output><input type="range" id="f_height" min="1.5" max="8" step=".1"></label>
+<label>Invert mouse pitch <input type="checkbox" id="f_invert"></label>
+<label>Camera shake <input type="checkbox" id="f_shake"></label>
+<div id="own"></div></div></div>
+<div class="page" id="p_pad" role="tabpanel" aria-labelledby="t_pad" hidden></div>
+<div class="page" id="p_keys" role="tabpanel" aria-labelledby="t_keys" hidden></div>
+</main><div id="g_pick" hidden></div></div>
+<footer><button id="f_resume">Resume flight</button><button id="respawn">Back to the start</button><p id="way"><span>Choose <span class="sign" data-sign="key:Enter pad:0"></span></span><span>Back <span class="sign" data-sign="key:Esc pad:1"></span></span></p><button id="leave">Exit to ASTRA</button></footer>
+</section></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<div id="warming" role="status" hidden>Loading Schwarzschild…</div>
+<div id="loading" role="status">ASTRA XX<small>Computing Kerr light paths…</small><p>Part of this page did not arrive<button onclick="location.reload()">Load it again</button></p></div>
+<!--SCRIPT--></body></html>

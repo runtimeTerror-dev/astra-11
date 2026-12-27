@@ -1,0 +1,26 @@
+Nox Valley -> Black Hole | took 23.2 | at 14.2 s | r 2.83 | speed km/s 504 | way 0.04 | S held: stops after 0.0 s | goes on for 0.09 units | nearest 2.83 |  | lost 0 | fly
+Nox Valley -> Wide Angle | took 30.8 | at 14.8 s | r 3.42 | speed km/s 1929 | way 0.03 | S held: stops after 0.0 s | goes on for 0.14 units | nearest 3.31 |  | lost 0 | fly
+Nox Valley -> Einstein Ring | took 31.6 | at 13.8 s | r 3.32 | speed km/s 3487 | way 0.03 | S held: stops after 0.0 s | goes on for 0.19 units | nearest 3.24 |  | lost 0 | fly
+Nox Valley -> Polar View | took 30.1 | at 12.4 s | r 3.05 | speed km/s 5569 | way 0.03 | S held: stops after 0.0 s | goes on for 0.26 units | nearest 3.05 |  | lost 0 | fly
+Nox Valley -> Planet Transit | took 28.8 | at 12.5 s | r 3.04 | speed km/s 6455 | way 0.03 | S held: stops after 0.0 s | goes on for 0.29 units | nearest 3.04 |  | lost 0 | fly
+Black Hole -> Polar View | took 25.9 | at 8.3 s | r 2.70 | speed km/s 5368 | way 0.03 | S held: stops after 0.0 s | goes on for 0.31 units | nearest 2.70 |  | lost 0 | fly
+Wide Angle -> Polar View | never fast inside the ground
+Polar View -> Planet Transit | never fast inside the ground
+Polar View -> Disk Plane | took 24.2 | at 13.7 s | r 4.17 | speed km/s 6313 | way 0.02 | S held: stops after 0.0 s | goes on for 0.59 units | nearest 4.17 |  | lost 0 | fly
+Planet Transit -> Disk Plane | took 24.6 | at 8.4 s | r 4.14 | speed km/s 8384 | way 0.02 | S held: stops after 0.0 s | goes on for 1.52 units | nearest 4.14 |  | lost 0 | fly
+Black Hole -> Nox Valley | took 30.2 | at 11.2 s | r 2.87 | speed km/s 457 | way 0.03 | S held: stops after 0.0 s | goes on for 0.31 units | nearest 2.58 |  | lost 0 | fly
+Polar View -> Nox Valley | took 28.3 | at 12.2 s | r 4.16 | speed km/s 5571 | way 0.02 | S held: stops after 0.0 s | goes on for 0.69 units | nearest 4.16 |  | lost 0 | fly
+Crescent -> Polar View | never fast inside the ground
+Einstein Ring -> Polar View | never fast inside the ground
+Disk Plane -> Black Hole | took 22.6 | at 8.4 s | r 3.90 | speed km/s 2534 | way 0.03 | S held: stops after 0.0 s | goes on for 0.42 units | nearest 3.90 |  | lost 0 | fly
+37 short hops, 0 of them wrong
+Fewer engines: slower the fewer there are
+one engine, a jump: tell: One engine is not enough for a jump
+one engine, no jump: goes
+no engine: tell: No engine is left
+no wings, a jump: tell: Without its wings the craft cannot jump
+no wings, no jump: goes
+two engines, a jump: goes
+Breaks up near the ground: the journey ends at once, a wreck, the lens with it
+Breaks up in space: the journey ends at once, a wreck, the lens with it
+Breaks up in a jump: the journey ends at once, a wreck, the lens with it

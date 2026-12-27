@@ -1,0 +1,3 @@
+joined: fly, 0 errors
+without WebGL 2: WebGL 2 and HDR support are required. Enable graphics acceleration in Edge or Chrome and try again., 0 frames asked for, 0 errors
+bundle: speed after four seconds 176 m/s, at the hole r 9, in the gas r 1.4 fly, then off, 0 errors

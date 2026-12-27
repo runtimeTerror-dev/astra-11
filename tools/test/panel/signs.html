@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>Signs</title><link rel="stylesheet" href="/src/style.css">
+<style>body{background:#0a0807;padding:18px;overflow:auto}.row{display:flex;gap:14px;align-items:center;justify-content:flex-start;margin:8px 0}.light{background:linear-gradient(90deg,#f7d9a8,#c67b33 60%,#1a0e07);padding:10px;border-radius:8px}svg.g{height:1em}</style>
+<div id="all"></div><canvas id="c" width="1500" height="150"></canvas>
+<script type="module">
+import {SIGNS,svgOf,drawSign,signOf} from '/src/ui/glyphs.js';
+signOf(18);signOf(21);const keys=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,'x0','x1','x2','x3','left','right','cross'];
+for(const [z,c] of [[17,''],[22,''],[34,''],[52,''],[22,'light'],[34,'light']]){const d=document.createElement('div');d.className='row '+c;d.style.fontSize=z+'px';d.innerHTML=keys.map(k=>svgOf(k)).join('');all.append(d)}
+const g=c.getContext('2d');let x=6;for(const k of keys)x+=drawSign(g,k,x,24,18)+10;x=6;for(const k of keys)x+=drawSign(g,k,x,80,40)+10;
+window.ready=true;
+</script>

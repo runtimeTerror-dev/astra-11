@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The sounds of ASTRA</title>
+<style>
+*{box-sizing:border-box}:root{--gold:#ffc38a;--soft:#cbbeb2;--hair:rgba(255,238,219,.14);color-scheme:dark}
+body{margin:0;background:#0d0c0c;color:#faf5f0;font:14px/1.45 "Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;background:#141211f5;border-bottom:1px solid var(--hair);padding:12px 24px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+h1{font-size:17px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:34px 0 4px}h3{font-size:13px;font-weight:600;margin:20px 0 6px;color:var(--gold)}
+main{padding:4px 24px 90px;max-width:1180px}p{margin:0 0 12px;color:var(--soft);max-width:72ch}
+button{font:inherit;color:inherit;background:#ffffff0d;border:1px solid var(--hair);border-radius:9px;padding:5px 11px;cursor:pointer}
+button:hover{background:#ffffff1c}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true],button.on{background:#ffc38a26;border-color:#ffc38a88;color:var(--gold)}
+.many{display:flex;flex-wrap:wrap;gap:7px}label{display:flex;align-items:center;gap:9px;font-size:13px}input[type=range]{accent-color:var(--gold);width:130px}output{font:12px Consolas,monospace;color:var(--gold);min-width:5.5em}
+#meter{width:190px;height:9px;border-radius:5px;background:#ffffff14;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--gold)}
+#now{flex:1 1 220px;color:var(--soft);min-width:200px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:9px 26px;margin:8px 0}.hand span{width:112px;color:var(--soft)}
+table{border-collapse:collapse;width:100%}td{border-top:1px solid var(--hair);padding:7px 14px 7px 0;vertical-align:top}td:first-child{width:112px;font-family:Consolas,monospace;font-size:13px}td:nth-child(2){color:var(--soft);width:230px;font-size:13px}
+details{margin-top:5px;color:var(--soft);font-size:12.5px}summary{cursor:pointer}
+.bad{border-radius:9px 0 0 9px}.bad+button{border-radius:0 9px 9px 0;border-left:0;padding:5px 8px;color:var(--soft)}.bad+button[aria-pressed=true]{color:#ff9d8a;background:#ff6b4a2e;border-color:#ff9d8a88}.two{display:inline-flex}
+textarea{width:100%;height:110px;background:#ffffff08;color:inherit;border:1px solid var(--hair);border-radius:9px;padding:9px;font:12.5px Consolas,monospace}
+</style>
+<script type="importmap">{"imports":{"virtual:assets":"data:text/javascript,export%20default%20%7B%7D"}}</script></head><body>
+<header><h1>The sounds of ASTRA</h1><button id="stop">Stop</button><label>Loudness <input id="loud" type="range" min="0" max="1" step=".01" value=".8"></label><div id="meter" aria-hidden="true"><i></i></div><output id="lufs"></output><span id="now" role="status">Loading the recordings</span></header>
+<main hidden>
+<p>Everything one hears in flight, by itself. The cross beside a sound puts it on the list at the end of this page, ready to be copied.</p>
+<h2>Flights</h2><p>Recorded flights, played through the engine as it is now.</p><div class="many" id="flights"></div>
+<h2>Parts</h2><p>What of a flight is to be heard.</p><div class="many" id="parts"></div>
+<h2>At the stick</h2><p>A craft that stands still in the world while you move its throttle and the world around it.</p><div class="many"><button id="fly" aria-pressed="false">Start</button></div><div class="hand" id="hand"></div>
+<h2>States</h2><p>One state, held for a minute.</p><div class="many" id="states"></div>
+<h2>Events</h2><p>Each with the craft at rest. Those in the world come from their place, so some take a while to arrive.</p><div class="many" id="events"></div>
+<h2>Music</h2><p>The scenes, as they are mixed from the twelve stems.</p><div class="many" id="scenes"></div>
+<h2>Recordings</h2><p>The raw material, all at the same loudness. In flight most of it is far quieter, shaped, and never alone.</p><div id="packs"></div>
+<h2>Not good</h2><textarea id="list" aria-label="Sounds that are not good"></textarea><div class="many" style="margin-top:8px"><button id="copy">Copy</button><button id="clear">Clear</button></div>
+</main><script type="module" src="listen.js"></script></body></html>

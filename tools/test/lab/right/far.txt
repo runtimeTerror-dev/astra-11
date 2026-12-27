@@ -1,0 +1,2 @@
+words from x 24 button left 24px label [["Last light of your craft",531,657,293],["frequency ×0.027,  5.2 magnitudes fainter",470,718,310]]
+#### 1024 x 600 chi 0.9: 0 of 36 with a clash

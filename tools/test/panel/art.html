@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>The controller</title><link rel="stylesheet" href="/src/style.css">
+<style>body{background:#100f0e;overflow:auto;padding:10px}#hold{position:static;background:none;display:block}.g3{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}</style>
+<div id="hold"><div class="g3"><div id="a"></div><div id="b"></div><div id="c"></div><div id="d"></div></div></div>
+<script type="module">
+import {ART,moveArt} from '/src/ui/padart.js';
+const put=(e,s,now)=>{e.innerHTML=ART.replace(/id="(in\d|skin|shell)"/g,(m,i)=>'id="'+e.id+i+'"').replace(/#(in\d|skin|shell)\b/g,(m,i)=>'#'+e.id+i);moveArt(e.firstChild,s,now)};
+const v=o=>{const l=Array(18).fill(0);for(const k in o)l[k]=o[k];return l};
+put(a,{value:v({}),axes:[0,0,0,0]});put(b,{value:v({7:.62,4:1,0:1}),axes:[.7,-.5,0,0]});put(c,{value:v({6:1,5:1,3:1,14:1,9:1,10:1}),axes:[0,0,-1,.1]},[.8,.3,0,0]);put(d,{value:v({1:1,2:1,8:1,11:1,12:1,7:.2}),axes:[-.2,1,.6,.6]},[.2,.9,0,0]);
+window.ready=true;
+</script>

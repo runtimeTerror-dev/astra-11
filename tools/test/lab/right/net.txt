@@ -1,0 +1,17 @@
+all is there: flies, nothing said, 10 files asked for
+three files fail once: flies, nothing said, 10 files asked for, fighter.pack 2 times, works_orm.avif 2 times, cells.webp 2 times
+  on the card in flight: as without all that
+no net: on the ground after 6 s, "The craft did not arrive. Check the connection and try again", 10 files asked for, fighter.pack 4 times, hull_base.avif 4 times, hull_orm.avif 4 times, hull_bump.avif 4 times, hull_rim.webp 4 times, works_base.avif 4 times, works_orm.avif 4 times, works_bump.avif 4 times, works_rim.webp 4 times, cells.webp 4 times
+and again: on the ground after 6 s, "The craft did not arrive. Check the connection and try again", 10 files asked for, fighter.pack 4 times, hull_base.avif 4 times, hull_orm.avif 4 times, hull_bump.avif 4 times, hull_rim.webp 4 times, works_base.avif 4 times, works_orm.avif 4 times, works_bump.avif 4 times, works_rim.webp 4 times, cells.webp 4 times
+  on the card after the second try: the same
+the craft breaks off: on the ground after 6 s, "The craft did not arrive. Check the connection and try again", 10 files asked for, fighter.pack 4 times, works_orm.avif 4 times, cells.webp 4 times
+another sheet than the page knows: on the ground after 0.5 s, "A newer version of this page is out. Reload it to fly", 3 files asked for, works_orm.avif 2 times, cells.webp 4 times
+no answer for the flames: on the ground after 20 s, "The picture of the flames did not arrive. Check the connection and try again", 2 files asked for, cells.webp 4 times
+no flames on the server: on the ground after 0.5 s, "A newer version of this page is out. Reload it to fly", 1 files asked for, cells.webp 2 times
+all is there again: flies, nothing said, 1 files asked for
+  on the card in flight: as without all that
+Escape after 3 pictures: on the ground, nothing said
+Escape after 12 pictures: on the ground, nothing said
+Escape after 30 pictures: on the ground, nothing said
+then without sounds: flies, nothing said, 0 files asked for
+  on the card in flight: as without all that

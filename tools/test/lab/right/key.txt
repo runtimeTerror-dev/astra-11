@@ -1,0 +1,7 @@
+build     Black Hole      trip true | r 2.80 ground before false | V: engines off true still view held 0 | announce:  | Engines off. The craft falls freely / tell: ⁣‍⁡V⁣ turns the engines off, for a free fall | through the horizon after 88 s
+build     Disk Plane      trip true | r 3.94 ground before false | V: engines off true still view held 0 | announce:  | Engines off. The craft falls freely / announce: The disk | Plasma at 0.25 of light's speed, from ahead | through the horizon not in 90 s, r 2.91
+build     Einstein Ring   trip true | r 5.78 ground before false | V: engines off false still view held 1 | tell: The engines rest only near the hole | through the horizon not in 90 s, r 5.78
+build     Low Orbit       trip true | r 3.23 ground before false | V: engines off false still view held 1 | tell: The engines rest only near the hole | through the horizon not in 90 s, r 3.23
+build     Nox Valley      trip true | r 3.14 ground before false | V: engines off false still view held 1 | tell: The engines rest only near the hole | through the horizon not in 90 s, r 3.14
+hands off, engines on, from r 0.6 | 60 s later r 0.600 | said tell: ⁣‍⁡V⁣ turns the engines off, for a free fall
+hands off, engines on, from r 1.2 | 60 s later r 1.200 | said tell: ⁣‍⁡V⁣ turns the engines off, for a free fall
